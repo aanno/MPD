@@ -1429,6 +1429,84 @@ The output publishes its server in the :ref:`outputs
 is ``audio/x-snapcast-tcp``.
 
 
+snapcast_daemon
+---------------
+
+Feeds one stream of the shared Snapcast server of `gstreamer-snapcast-rs
+<https://github.com/aanno/gstreamer-snapcast-rs>`__
+(``gst-snapcast-daemon``) over its local socket.  Unlike the
+``snapcast`` output, that server is a complete Snapcast server: one
+for all its sources (several MPD outputs or partitions, GStreamer
+applications, media servers), with groups, the control API and
+Snapweb.  The daemon is also the MPD client of the output's
+partition: Snapcast controllers (Snapweb's buttons) play, pause, seek
+and skip in MPD, and they show MPD's state, song and volume.  If
+nobody answers on the socket, the output starts the daemon.  MPD and
+the daemon must run on the same host (the audio carries the daemon's
+clock).
+
+The stream is acquired when the output is first opened (or enabled),
+and it stays while the output is enabled.  This plugin is not part of
+upstream MPD.
+
+.. list-table::
+   :widths: 20 80
+   :header-rows: 1
+
+   * - Setting
+     - Description
+   * - **stream NAME**
+     - The Snapcast stream's name.  The default is :samp:`mpd-` and the
+       output's name (lower case, other characters as ``-``).
+   * - **format FORMAT**
+     - The stream's format, 16 or 32 bit.  The default is
+       :samp:`48000:16:2`; MPD converts to it.
+   * - **codec flac|pcm**
+     - How the stream is sent to the clients.  Default is :samp:`flac`.
+   * - **port P**
+     - The Snapcast server's stream port.  Default is :samp:`1704`.
+   * - **control_port P**
+     - The Snapcast server's JSON-RPC port over TCP; :samp:`0`: none.
+       Default is :samp:`1705`.
+   * - **http_port P**
+     - The Snapcast server's HTTP port (JSON-RPC and Snapweb).  Default
+       is the daemon's own setting.
+   * - **buffer_ms MS**
+     - The Snapcast server's end-to-end buffer.  Default is :samp:`1000`.
+   * - **mdns_name NAME**
+     - Announce the Snapcast server under this name.  Default: not
+       announced.
+   * - **mpd_address ADDR**
+     - How the daemon reaches this MPD: ``HOST``, ``HOST:PORT`` or the
+       path of a local socket.  Default is :samp:`localhost` (port
+       :samp:`6600`).
+   * - **mpd_password PASSWORD**
+     - The password the daemon uses, if MPD needs one.
+   * - **partition NAME**
+     - The partition the daemon controls.  Default: the output's own,
+       found with :ref:`streams <command_streams>`; it follows
+       :ref:`moveoutput <command_moveoutput>`.
+   * - **unheard_pause SECONDS**
+     - Pause the partition after it played that long with no Snapcast
+       client listening.  It never resumes by itself.  Default is
+       :samp:`0` (never).
+   * - **socket PATH**
+     - The daemon's socket.  Default is
+       :file:`$XDG_RUNTIME_DIR/gst-snapcast/daemon.sock`.
+   * - **daemon PATH**
+     - The daemon's binary, started if nobody answers on the socket.
+       Default is ``$GST_SNAPCAST_DAEMON`` or ``gst-snapcast-daemon``.
+
+The output's volume is MPD's: with ``mixer_type "software"`` it
+changes the stream for every room at once; each room keeps its own
+Snapcast volume.
+
+The output publishes its stream (see :ref:`stream_attributes`):
+``stream_uri`` is
+``snapcast-tcp://<MPD>:PORT/STREAM?control=CONTROL_PORT`` and
+``stream_mime`` is ``audio/x-snapcast-tcp``.
+
+
 solaris
 -------
 The "Solaris" plugin runs only on SUN Solaris, and plays via /dev/audio.

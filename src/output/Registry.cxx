@@ -10,6 +10,7 @@
 #include "plugins/FifoOutputPlugin.hxx"
 #include "plugins/SndioOutputPlugin.hxx"
 #include "plugins/snapcast/SnapcastOutputPlugin.hxx"
+#include "plugins/snapcast_daemon/SnapcastDaemonOutputPlugin.hxx"
 #include "plugins/httpd/HttpdOutputPlugin.hxx"
 #include "plugins/JackOutputPlugin.hxx"
 #include "plugins/NullOutputPlugin.hxx"
@@ -84,6 +85,9 @@ constinit const AudioOutputPlugin *const audio_output_plugins[] = {
 #endif
 #ifdef ENABLE_SNAPCAST_OUTPUT
 	&snapcast_output_plugin,
+#endif
+#ifdef ENABLE_SNAPCAST_DAEMON_OUTPUT
+	&snapcast_daemon_output_plugin,
 #endif
 #ifdef ENABLE_RECORDER_OUTPUT
 	&recorder_output_plugin,

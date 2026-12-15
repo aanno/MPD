@@ -127,6 +127,16 @@ if get_option('snapcast')
   need_wave_encoder = true
 endif
 
+enable_snapcast_daemon = get_option('snapcast_daemon') \
+  .require(not is_windows, error_message: 'needs local sockets and fork()') \
+  .require(nlohmann_json_dep.found(), error_message: 'needs nlohmann_json') \
+  .allowed()
+output_features.set('ENABLE_SNAPCAST_DAEMON_OUTPUT', enable_snapcast_daemon)
+if enable_snapcast_daemon
+  output_plugins_sources += 'snapcast_daemon/SnapcastDaemonOutputPlugin.cxx'
+  output_plugins_deps += [ net_dep, nlohmann_json_dep ]
+endif
+
 enable_solaris_output = get_option('solaris_output')
 if enable_solaris_output.auto()
   enable_solaris_output = host_machine.system() == 'sunos' or host_machine.system() == 'solaris'
