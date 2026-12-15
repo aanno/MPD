@@ -9,6 +9,7 @@
 #include "client/Client.hxx"
 #include "client/Response.hxx"
 #include "Partition.hxx"
+#include "Instance.hxx"
 #include "protocol/IdleFlags.hxx"
 #include "util/CharUtil.hxx"
 #include "util/StringCompare.hxx"
@@ -99,5 +100,40 @@ handle_devices(Client &client, [[maybe_unused]] Request args, Response &r)
 	assert(args.empty());
 
 	printAudioDevices(r, client.GetPartition().outputs);
+	return CommandResult::OK;
+}
+
+CommandResult
+handle_streams(Client &client, [[maybe_unused]] Request args, Response &r)
+{
+	assert(args.empty());
+
+	/* the streams of all partitions, so a client finds the
+	   stream of any partition without switching to it */
+	for (const auto &partition : client.GetInstance().partitions) {
+		const auto &outputs = partition.outputs;
+		const auto &all_outputs = outputs.GetAllOutputs();
+		for (unsigned i = 0, n = all_outputs.Size(); i != n; ++i) {
+			const auto &ao = all_outputs.Get(i);
+			if (!outputs.Owns(ao))
+				continue;
+
+			const auto attributes = ao.GetAttributes();
+			if (!attributes.contains("stream_uri"))
+				continue;
+
+			r.Fmt("outputid: {}\n"
+			      "outputname: {}\n"
+			      "partition: {}\n"
+			      "outputenabled: {}\n",
+			      i, ao.GetName(), partition.name,
+			      ao.IsEnabled() ? 1 : 0);
+
+			for (const auto &[name, value] : attributes)
+				if (StringStartsWith(name.c_str(), "stream_"))
+					r.Fmt("{}: {}\n", name, value);
+		}
+	}
+
 	return CommandResult::OK;
 }
