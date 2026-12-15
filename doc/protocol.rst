@@ -1908,6 +1908,27 @@ are reserved for this purpose.  They are read-only:
     response.  Names beginning with ``stream_`` are read-only
     (:ref:`stream_attributes`).
 
+.. _command_streams:
+
+:command:`streams`
+    Shows the streams of the outputs of all partitions: one entry
+    for each output which publishes a ``stream_uri``
+    (:ref:`stream_attributes`), with the partition it belongs to.
+    A client finds the stream of any partition this way without
+    switching to it.
+
+    ::
+
+        outputid: 3
+        outputname: Snapcast
+        partition: kitchen
+        outputenabled: 1
+        stream_mime: audio/x-snapcast-tcp
+        stream_uri: snapcast-tcp://<MPD>:1704/
+        OK
+
+    The ``stream_*`` attributes appear as plain response keys.
+
 Reflection
 ==========
 
