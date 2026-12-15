@@ -17,6 +17,7 @@ subdir('upnp')
 subdir('alsa')
 subdir('sqlite')
 subdir('filter')
+subdir('output')
 
 executable(
   'read_conf',

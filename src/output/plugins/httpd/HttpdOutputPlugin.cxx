@@ -5,6 +5,7 @@
 #include "HttpdInternal.hxx"
 #include "HttpdClient.hxx"
 #include "output/OutputAPI.hxx"
+#include "output/StreamUri.hxx"
 #include "encoder/EncoderInterface.hxx"
 #include "encoder/Configured.hxx"
 #include "net/UniqueSocketDescriptor.hxx"
@@ -51,8 +52,10 @@ HttpdOutput::HttpdOutput(EventLoop &_loop, const ConfigBlock &block)
 
 	/* set up bind_to_address */
 
+	const char *const bind_address = block.GetBlockValue("bind_to_address");
 	const unsigned port = block.GetBlockValue("port", 8000U);
-	ServerSocketAddGeneric(*this, block.GetBlockValue("bind_to_address"), port);
+	ServerSocketAddGeneric(*this, bind_address, port);
+	stream_uri = BuildStreamUri("http", bind_address, port, {});
 
 	/* determine content type */
 	content_type = prepared_encoder->GetMimeType();
@@ -63,6 +66,18 @@ HttpdOutput::HttpdOutput(EventLoop &_loop, const ConfigBlock &block)
 	if (block.GetBlockValue("zeroconf", true))
 		zeroconf_port = port;
 #endif
+}
+
+std::map<std::string, std::string, std::less<>>
+HttpdOutput::GetAttributes() const noexcept
+{
+	if (stream_uri.empty())
+		return {};
+
+	return {
+		{"stream_uri", stream_uri},
+		{"stream_mime", content_type},
+	};
 }
 
 inline void

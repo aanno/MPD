@@ -1875,6 +1875,28 @@ Audio output devices
     - ``outputid``: ID of the output. May change between executions
     - ``outputname``: Name of the output. It can be any.
     - ``outputenabled``: Status of the output. 0 if disabled, 1 if enabled.
+    - ``attribute``: a runtime attribute of the output plugin, as
+      ``NAME=VALUE`` (see :ref:`stream_attributes`).
+
+.. _stream_attributes:
+
+Stream attributes
+-----------------
+
+Outputs which serve a stream that clients can play themselves
+(e.g. :ref:`httpd <httpd_output>`) publish it as attributes whose
+names begin with ``stream_``:
+
+- ``stream_uri``: the URI a client plays.  If its host is the
+  placeholder ``<MPD>`` (e.g. ``http://<MPD>:8000/``), the client
+  replaces it with the host it used to connect to MPD (``localhost``
+  over a local socket) before using the URI.
+- ``stream_mime``: the MIME type of the stream, e.g. ``audio/mpeg``.
+
+These attributes describe the output's configuration; a client
+plays the stream only while the output is enabled
+(``outputenabled: 1``).  Further names beginning with ``stream_``
+are reserved for this purpose.
 
 .. _command_outputset:
 
