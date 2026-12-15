@@ -4,8 +4,12 @@ output_api = static_library(
   'output_api',
   'OutputPlugin.cxx',
   'Interface.cxx',
+  'StreamUri.cxx',
   'Timer.cxx',
   include_directories: inc,
+  dependencies: [
+    fmt_dep,
+  ],
 )
 
 output_api_dep = declare_dependency(

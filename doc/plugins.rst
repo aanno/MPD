@@ -1111,6 +1111,8 @@ means you need to `download and install the JACK windows build
    * - **ringbuffer_size NBYTES**
      - Sets the size of the ring buffer for each channel. Do not configure this value unless you know what you're doing.
 
+.. _httpd_output:
+
 httpd
 -----
 
@@ -1145,6 +1147,24 @@ It is highly recommended to configure a fixed format, because a stream cannot sw
      - The website of the stream. Will be reflected in the `icy-url` header of the stream.
 
 The `name` from the `audio_output` block that uses this output plugin will be reflected as the stream name in the `icy-name` header of the stream.
+
+The output publishes its stream in the :ref:`outputs
+<command_outputs>` response (see :ref:`stream_attributes`), so clients
+can play it without being configured:
+
+.. list-table::
+   :widths: 20 80
+   :header-rows: 1
+
+   * - Attribute
+     - Description
+   * - **stream_uri**
+     - The stream's URL, e.g. ``http://<MPD>:8000/``.  Without a
+       ``bind_to_address``, its host is the placeholder ``<MPD>``:
+       clients replace it with the host they reached MPD at.  Not
+       published for a local socket.
+   * - **stream_mime**
+     - The encoder's MIME type, e.g. ``audio/mpeg``.
 
 null
 ----

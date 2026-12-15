@@ -22,6 +22,7 @@
 #include <list>
 #include <memory>
 #include <span>
+#include <string>
 
 struct ConfigBlock;
 class EventLoop;
@@ -59,6 +60,13 @@ public:
 	 * The MIME type produced by the #encoder.
 	 */
 	const char *content_type;
+
+	/**
+	 * The URI clients play, published as the "stream_uri"
+	 * attribute; empty if the output listens on a local socket.
+	 * Set in the constructor and never modified.
+	 */
+	std::string stream_uri;
 
 	/**
 	 * This mutex protects the listener socket and the client
@@ -141,6 +149,8 @@ public:
 
 	void Bind();
 	void Unbind() noexcept;
+
+	std::map<std::string, std::string, std::less<>> GetAttributes() const noexcept override;
 
 	void Enable() override {
 		Bind();

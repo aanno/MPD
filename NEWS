@@ -10,6 +10,8 @@ ver 0.26 (not yet released)
   - wildmidi: support remote files
 * playlist
   - cue: map "SONGWRITER" to "Composer"
+* output
+  - httpd: publish the attributes "stream_uri" and "stream_mime"
 * configuration
   - allow unit suffixes in durations
   - allow specifying passwords as Argon2id hash
