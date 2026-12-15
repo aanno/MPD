@@ -17,6 +17,7 @@
 #include "config.h" // for HAVE_ZEROCONF
 
 #include <memory>
+#include <string>
 
 struct ConfigBlock;
 class SnapcastClient;
@@ -25,6 +26,13 @@ class Encoder;
 class ZeroconfHelper;
 
 class SnapcastOutput final : AudioOutput, ServerSocket {
+	/**
+	 * The URI Snapcast clients connect to, published as the
+	 * "stream_uri" attribute; empty if the output listens on a
+	 * local socket.  Set in the constructor and never modified.
+	 */
+	std::string stream_uri;
+
 #ifdef HAVE_ZEROCONF
 	unsigned zeroconf_port = 0;
 #endif
@@ -150,6 +158,8 @@ public:
 	}
 
 	/* virtual methods from class AudioOutput */
+	std::map<std::string, std::string, std::less<>> GetAttributes() const noexcept override;
+
 	void Enable() override {
 		Bind();
 	}

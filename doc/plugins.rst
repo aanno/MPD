@@ -1422,6 +1422,12 @@ You must set a format.
      - Publish the Snapcast server as service type ``_snapcast._tcp``
        via Zeroconf (Avahi or Bonjour).  Default is :samp:`yes`.
 
+The output publishes its server in the :ref:`outputs
+<command_outputs>` response (see :ref:`stream_attributes`):
+``stream_uri`` is ``snapcast-tcp://HOST:PORT/`` (the placeholder
+``<MPD>`` as HOST without a ``bind_to_address``) and ``stream_mime``
+is ``audio/x-snapcast-tcp``.
+
 
 solaris
 -------

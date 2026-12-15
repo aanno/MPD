@@ -6,6 +6,7 @@
 #include "Client.hxx"
 #include "output/OutputAPI.hxx"
 #include "output/Features.h"
+#include "output/StreamUri.hxx"
 #include "encoder/EncoderInterface.hxx"
 #include "encoder/EncoderPlugin.hxx"
 #include "encoder/Configured.hxx"
@@ -41,8 +42,13 @@ SnapcastOutput::SnapcastOutput(EventLoop &_loop, const ConfigBlock &block)
 	 prepared_encoder(encoder_init(wave_encoder_plugin, block))
 {
 	const unsigned port = block.GetBlockValue("port", 1704U);
-	ServerSocketAddGeneric(*this, block.GetBlockValue("bind_to_address"),
-			       port);
+	const char *const bind_address = block.GetBlockValue("bind_to_address");
+	ServerSocketAddGeneric(*this, bind_address, port);
+
+	/* the URI scheme for Snapcast's binary protocol over TCP;
+	   the empty path means "the server's stream" (there is only
+	   one) */
+	stream_uri = BuildStreamUri("snapcast-tcp", bind_address, port, {});
 
 #ifdef HAVE_ZEROCONF
 	if (block.GetBlockValue("zeroconf", true))
@@ -51,6 +57,18 @@ SnapcastOutput::SnapcastOutput(EventLoop &_loop, const ConfigBlock &block)
 }
 
 SnapcastOutput::~SnapcastOutput() noexcept = default;
+
+std::map<std::string, std::string, std::less<>>
+SnapcastOutput::GetAttributes() const noexcept
+{
+	if (stream_uri.empty())
+		return {};
+
+	return {
+		{"stream_uri", stream_uri},
+		{"stream_mime", "audio/x-snapcast-tcp"},
+	};
+}
 
 inline void
 SnapcastOutput::Bind()
