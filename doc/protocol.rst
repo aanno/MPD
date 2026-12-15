@@ -1896,7 +1896,8 @@ names begin with ``stream_``:
 These attributes describe the output's configuration; a client
 plays the stream only while the output is enabled
 (``outputenabled: 1``).  Further names beginning with ``stream_``
-are reserved for this purpose.
+are reserved for this purpose.  They are read-only:
+:ref:`outputset <command_outputset>` refuses them.
 
 .. _command_outputset:
 
@@ -1904,7 +1905,8 @@ are reserved for this purpose.
     Set a runtime attribute.  These are specific to the
     output plugin, and supported values are usually printed
     in the :ref:`outputs <command_outputs>`
-    response.
+    response.  Names beginning with ``stream_`` are read-only
+    (:ref:`stream_attributes`).
 
 Reflection
 ==========

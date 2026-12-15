@@ -11,6 +11,7 @@
 #include "Partition.hxx"
 #include "protocol/IdleFlags.hxx"
 #include "util/CharUtil.hxx"
+#include "util/StringCompare.hxx"
 #include "util/StringVerify.hxx"
 
 CommandResult
@@ -73,6 +74,13 @@ handle_outputset(Client &client, Request request, Response &response)
 	const char *const name = request[1];
 	if (!IsValidAttributeName(name)) {
 		response.Error(ACK_ERROR_ARG, "Illegal attribute name");
+		return CommandResult::ERROR;
+	}
+
+	if (StringStartsWith(name, "stream_")) {
+		/* reserved for the output's own description of its
+		   stream, see "Stream attributes" in protocol.rst */
+		response.Error(ACK_ERROR_ARG, "Read-only attribute");
 		return CommandResult::ERROR;
 	}
 
