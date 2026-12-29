@@ -1495,10 +1495,16 @@ upstream MPD.
        :samp:`0` (never).
    * - **socket PATH**
      - The daemon's socket.  Default is
-       :file:`$XDG_RUNTIME_DIR/gst-snapcast/daemon.sock`.
+       :file:`$XDG_RUNTIME_DIR/gst-snapcast/daemon.sock`; without
+       ``XDG_RUNTIME_DIR`` (e.g. MPD as a system service), MPD refuses
+       to start unless this is set.
    * - **daemon PATH**
      - The daemon's binary, started if nobody answers on the socket.
-       Default is ``$GST_SNAPCAST_DAEMON`` or ``gst-snapcast-daemon``.
+       Default is ``$GST_SNAPCAST_DAEMON`` or ``gst-snapcast-daemon``
+       (searched in ``PATH``).  If set here or in the environment, it
+       must be an executable file, or MPD refuses to start.  The default
+       may be missing (a warning): then the output works only while a
+       daemon runs on its own.
 
 The output's volume is MPD's: with ``mixer_type "software"`` it
 changes the stream for every room at once; each room keeps its own

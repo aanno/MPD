@@ -132,6 +132,50 @@ DefaultSocketPath() noexcept
 	return std::string{runtime_dir} + "/gst-snapcast/daemon.sock";
 }
 
+/* $GST_SNAPCAST_DAEMON, or nullptr if unset or empty */
+const char *
+DaemonFromEnvironment() noexcept
+{
+	const char *daemon = getenv("GST_SNAPCAST_DAEMON");
+	return daemon != nullptr && *daemon != 0 ? daemon : nullptr;
+}
+
+/* the executable execvp() would run for name: name itself if it
+   contains a slash, else the first one in $PATH; empty if there is
+   none */
+std::string
+FindExecutable(const std::string &name) noexcept
+{
+	const auto is_executable = [](const std::string &path) noexcept {
+		struct stat st;
+		return stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode) &&
+			access(path.c_str(), X_OK) == 0;
+	};
+
+	if (name.empty())
+		return {};
+	if (name.find('/') != std::string::npos)
+		return is_executable(name) ? name : std::string{};
+
+	const char *path = getenv("PATH");
+	std::string_view rest = path != nullptr ? path : "/bin:/usr/bin";
+	while (!rest.empty()) {
+		const auto colon = rest.find(':');
+		const std::string_view dir = rest.substr(0, colon);
+		rest = colon == rest.npos ? std::string_view{} : rest.substr(colon + 1);
+		if (dir.empty())
+			continue;
+
+		std::string candidate{dir};
+		candidate.push_back('/');
+		candidate.append(name);
+		if (is_executable(candidate))
+			return candidate;
+	}
+
+	return {};
+}
+
 nlohmann::json
 NullIfEmpty(const std::string &value) noexcept
 {
@@ -166,6 +210,7 @@ class SnapcastDaemonOutput final : AudioOutput {
 	const std::string socket_path;
 	const bool socket_configured;
 	const std::string daemon_path;
+	const bool daemon_configured;
 
 	/* the "stream_uri" attribute; set in the constructor and never
 	   modified */
@@ -252,9 +297,11 @@ SnapcastDaemonOutput::SnapcastDaemonOutput(const ConfigBlock &block)
 	 socket_path(block.GetBlockValue("socket", DefaultSocketPath().c_str())),
 	 socket_configured(block.GetBlockValue("socket") != nullptr),
 	 daemon_path(block.GetBlockValue("daemon",
-					 getenv("GST_SNAPCAST_DAEMON") != nullptr
-					 ? getenv("GST_SNAPCAST_DAEMON")
-					 : "gst-snapcast-daemon"))
+					 DaemonFromEnvironment() != nullptr
+					 ? DaemonFromEnvironment()
+					 : "gst-snapcast-daemon")),
+	 daemon_configured(block.GetBlockValue("daemon") != nullptr ||
+			   DaemonFromEnvironment() != nullptr)
 {
 	if (codec != "flac" && codec != "pcm")
 		throw FmtRuntimeError("Unsupported codec {:?}, expected \"flac\" or \"pcm\"",
@@ -280,6 +327,25 @@ SnapcastDaemonOutput::SnapcastDaemonOutput(const ConfigBlock &block)
 		? fmt::format("{}?control={}", stream, control_port)
 		: stream;
 	stream_uri = BuildStreamUri("snapcast-tcp", nullptr, port, path);
+
+	/* errors that no retry of the output fixes stop MPD here, with
+	   the others in the configuration */
+	if (socket_path.empty())
+		throw std::runtime_error("No XDG_RUNTIME_DIR, so no Snapcast daemon socket; "
+					 "set \"socket\"");
+
+	if (FindExecutable(daemon_path).empty()) {
+		if (daemon_configured)
+			throw FmtRuntimeError("The Snapcast daemon {:?} is not an executable file",
+					      daemon_path);
+
+		/* not an error: a daemon may run on its own (e.g. as a
+		   systemd user service), and start after MPD */
+		FmtWarning(snapcast_daemon_output_domain,
+			   "The Snapcast daemon {:?} is not in PATH: the output "
+			   "works only while a daemon runs; install it or set \"daemon\"",
+			   daemon_path);
+	}
 }
 
 std::map<std::string, std::string, std::less<>>
@@ -419,10 +485,6 @@ SnapcastDaemonOutput::Pause()
 void
 SnapcastDaemonOutput::Connect()
 {
-	if (socket_path.empty())
-		throw std::runtime_error("No XDG_RUNTIME_DIR, so no Snapcast daemon socket; "
-					 "set \"socket\"");
-
 	/* a daemon that is exiting (its last sender left) accepts and
 	   closes at once; the second try starts a new one */
 	for (unsigned attempt = 0;; ++attempt) {
@@ -552,6 +614,14 @@ SnapcastDaemonOutput::Handshake()
 void
 SnapcastDaemonOutput::SpawnDaemon() const
 {
+	/* checked here, not in the grandchild: its failed exec would
+	   show only as a socket that never appears */
+	const std::string executable = FindExecutable(daemon_path);
+	if (executable.empty())
+		throw FmtRuntimeError("Cannot start the Snapcast daemon {:?}: not found; "
+				      "install it or set \"daemon\"",
+				      daemon_path);
+
 	const auto slash = socket_path.rfind('/');
 	const std::string dir = slash == std::string::npos
 		? std::string{"."}
@@ -588,7 +658,7 @@ SnapcastDaemonOutput::SpawnDaemon() const
 				dup2(null, STDERR_FILENO);
 			}
 
-			execvp(argv[0], argv.data());
+			execv(executable.c_str(), argv.data());
 			_exit(127);
 		}
 
