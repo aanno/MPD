@@ -29,6 +29,8 @@
 #include "fs/glue/CheckFile.hxx" // for CheckDirectoryReadable()
 #include "playlist/PlaylistRegistry.hxx"
 #include "zeroconf/Glue.hxx"
+#include "output/Features.h" // for ENABLE_SNAPCAST_DAEMON_OUTPUT
+#include "output/plugins/snapcast_daemon/SnapcastDaemonOutputPlugin.hxx"
 #include "decoder/DecoderList.hxx"
 #include "pcm/Convert.hxx"
 #include "unix/SignalHandlers.hxx"
@@ -349,6 +351,11 @@ MainConfigured(const CommandLineOptions &options,
 				      raw_config, partition_config);
 
 	listen_global_init(raw_config, *instance.partitions.front().listener);
+
+#ifdef ENABLE_SNAPCAST_DAEMON_OUTPUT
+	/* the outputs' default "mpd_address" */
+	SnapcastDaemonOutputSetListener(*instance.partitions.front().listener);
+#endif
 
 	ConfigureFS(raw_config);
 	AtScopeExit() { DeinitFS(); };

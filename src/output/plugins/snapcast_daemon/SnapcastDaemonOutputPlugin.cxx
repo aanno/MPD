@@ -22,9 +22,12 @@
 #include "output/OutputAPI.hxx"
 #include "output/StreamUri.hxx"
 #include "pcm/AudioParser.hxx"
+#include "event/ServerSocket.hxx"
 #include "lib/fmt/RuntimeError.hxx"
 #include "lib/fmt/SystemError.hxx"
 #include "net/AllocatedSocketAddress.hxx"
+#include "net/IPv4Address.hxx"
+#include "net/ToString.hxx"
 #include "net/SocketError.hxx"
 #include "net/UniqueSocketDescriptor.hxx"
 #include "system/Error.hxx"
@@ -280,6 +283,90 @@ private:
 	void ReceiveAll(std::span<std::byte> dest);
 };
 
+/* this MPD's listener, for the default "mpd_address" */
+static const ServerSocket *own_listener = nullptr;
+
+void
+SnapcastDaemonOutputSetListener(const ServerSocket &listener) noexcept
+{
+	own_listener = &listener;
+}
+
+#ifdef HAVE_TCP
+
+[[gnu::pure]]
+static bool
+IsWildcard(SocketAddress address) noexcept
+{
+	switch (address.GetFamily()) {
+	case AF_INET:
+		return IPv4Address::Cast(address).GetNumericAddressBE() == INADDR_ANY;
+
+#ifdef HAVE_IPV6
+	case AF_INET6:
+		return address.IsV6Any();
+#endif
+
+	default:
+		return false;
+	}
+}
+
+#endif
+
+/**
+ * How the daemon (on this host) reaches this MPD, from the addresses
+ * MPD listens on: "localhost" and the port if it listens on all
+ * addresses ("bind_to_address" "any" or none), else the first address
+ * it is bound to, else the first local socket's path.  Unusual for an
+ * output plugin, which sees only its own block; but this one's daemon
+ * is the client of this very MPD.
+ *
+ * Throws if there is no such address (only abstract sockets).
+ */
+static std::string
+OwnMpdAddress()
+{
+	if (own_listener == nullptr)
+		return "localhost";
+
+	std::string bound, local;
+
+	for (const auto &address : own_listener->GetLocalAddresses()) {
+		switch (address.GetFamily()) {
+#ifdef HAVE_TCP
+		case AF_INET:
+#ifdef HAVE_IPV6
+		case AF_INET6:
+#endif
+			if (IsWildcard(address))
+				return fmt::format("localhost:{}", address.GetPort());
+
+			if (bound.empty())
+				bound = ToString(address);
+			break;
+#endif
+
+#ifdef HAVE_UN
+		case AF_LOCAL:
+			if (const char *path = address.GetLocalPath();
+			    path != nullptr && local.empty())
+				local = path;
+			break;
+#endif
+		}
+	}
+
+	if (!bound.empty())
+		return bound;
+
+	if (!local.empty())
+		return local;
+
+	throw std::runtime_error("MPD listens on no address the Snapcast daemon "
+				 "can use; set \"mpd_address\"");
+}
+
 SnapcastDaemonOutput::SnapcastDaemonOutput(const ConfigBlock &block)
 	:AudioOutput(FLAG_ENABLE_DISABLE|FLAG_PAUSE),
 	 name(block.GetBlockValue("name", "")),
@@ -290,7 +377,9 @@ SnapcastDaemonOutput::SnapcastDaemonOutput(const ConfigBlock &block)
 	 http_port(block.GetBlockValue("http_port", 0U)),
 	 buffer_ms(block.GetPositiveValue("buffer_ms", 1000U)),
 	 mdns_name(block.GetBlockValue("mdns_name", "")),
-	 mpd_address(block.GetBlockValue("mpd_address", "localhost")),
+	 mpd_address(block.GetBlockValue("mpd_address") != nullptr
+	 ? block.GetBlockValue("mpd_address")
+	 : OwnMpdAddress()),
 	 mpd_password(block.GetBlockValue("mpd_password", "")),
 	 partition(block.GetBlockValue("partition", "")),
 	 unheard_pause(block.GetBlockValue("unheard_pause", 0U)),
@@ -608,7 +697,8 @@ SnapcastDaemonOutput::Handshake()
 				      unsigned(type));
 
 	FmtInfo(snapcast_daemon_output_domain,
-		"Snapcast stream {:?} acquired: {}", stream, payload);
+		"Snapcast stream {:?} acquired (the daemon controls MPD at {:?}): {}",
+		stream, mpd_address, payload);
 }
 
 void

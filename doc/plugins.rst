@@ -1481,8 +1481,12 @@ upstream MPD.
        announced.
    * - **mpd_address ADDR**
      - How the daemon reaches this MPD: ``HOST``, ``HOST:PORT`` or the
-       path of a local socket.  Default is :samp:`localhost` (port
-       :samp:`6600`).
+       path of a local socket.  Default: where this MPD listens, from
+       :code:`bind_to_address` and :code:`port` (or systemd's
+       sockets): :samp:`localhost:PORT` if it listens on all
+       addresses, else the first address it is bound to, else the
+       first local socket.  MPD refuses to start if that leaves
+       nothing (only abstract sockets).
    * - **mpd_password PASSWORD**
      - The password the daemon uses, if MPD needs one.
    * - **partition NAME**
