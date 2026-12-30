@@ -70,6 +70,11 @@ public:
 		return address;
 	}
 
+	[[nodiscard]]
+	StaticSocketAddress GetLocalAddress() const noexcept {
+		return event.GetSocket().GetLocalAddress();
+	}
+
 #ifdef HAVE_TCP
 	[[gnu::pure]]
 	unsigned GetEffectivePort() const noexcept {
@@ -232,6 +237,22 @@ ServerSocket::Close() noexcept
 	for (auto &i : sockets)
 		if (i.IsDefined())
 			i.Close();
+}
+
+std::vector<AllocatedSocketAddress>
+ServerSocket::GetLocalAddresses() const noexcept
+{
+	std::vector<AllocatedSocketAddress> result;
+	for (const auto &i : sockets) {
+		if (!i.IsDefined())
+			continue;
+
+		const auto address = i.GetLocalAddress();
+		if (address.IsDefined())
+			result.emplace_back(address);
+	}
+
+	return result;
 }
 
 #ifdef HAVE_TCP

@@ -7,6 +7,7 @@
 
 #include <cassert>
 #include <list>
+#include <vector>
 
 class SocketAddress;
 class AllocatedSocketAddress;
@@ -130,6 +131,13 @@ public:
 	bool IsEmpty() const noexcept {
 		return sockets.empty();
 	}
+
+	/**
+	 * The local addresses of the sockets that are open, as the
+	 * kernel reports them (e.g. the effective port).  Sockets
+	 * that failed to bind are left out.
+	 */
+	std::vector<AllocatedSocketAddress> GetLocalAddresses() const noexcept;
 
 	/**
 	 * Throws #std::runtime_error on error.
